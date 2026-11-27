@@ -82,6 +82,8 @@
 
 선택 화면에서 현재 진행 경로와 선택 가능 상태를 구분해 표현한다. 노드에 마우스를 올렸을 때 특수효과 팝업을 표시한다. 선택 불가능한 노드의 시각적 표현, 선택 입력 방식(마우스/키보드), 선택 확인 또는 취소 방식은 기존 UI 패턴이 확인되지 않으면 결정 사항으로 남긴다.
 
+노드, 경로, 팝업 및 기타 UI의 화면 배치와 이미지 출력 위치는 고정 픽셀 좌표 대신 현재 캔버스 너비·높이에 대한 비율 또는 상대좌표로 저장하고, 출력 좌표는 현재 `width`와 `height`를 사용해 계산한다. 기준 캔버스는 FHD(1920×1080), 화면 비율은 16:9이며, 창 크기가 달라질 때 비율을 유지하는 방식은 확인 후 정한다.
+
 ## 모드 연동 규칙
 
 1. `chase_stage.md`에 정의된 추격 모드가 `survived` 결과를 제공하면 이를 한 번 소비하고, `game_framework.change_mode(stage_select_mode)`를 통해 스테이지 노드 모드로 이동한다.
@@ -148,7 +150,7 @@
 - `pre_prd_MD/stage_mode_pre_prd.md`: 추격 스테이지 원 기획
 - `prd_MD/chase_stage.md`: 추격 스테이지 모드의 개발 규칙과 `survived` 결과 계약
 - `read_MD/game_mode_pre.md`: 모드 개발 진척도
-- `read_MD/read_me_to_develop.md`: 프로젝트 구조와 개발 단계·커밋 요청 규칙
+- `read_MD/before_develop.md`: 프로젝트 구조와 개발 단계·커밋 요청 규칙
 - `read_MD/game_framework.md`: 모드 전환과 모드 콜백 계약
 - `sorce/play_mode.py`: 현재 생존 성공 이벤트 생성 및 `consume_events()` API
 - `sorce/game_framework.py`: `change_mode()` 동작

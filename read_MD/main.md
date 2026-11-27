@@ -14,7 +14,7 @@ import game_framework
 import play_mode as start_mode
 
 def main():
-    open_canvas(1600, 900)
+    open_canvas(1920, 1080)
     try:
         game_framework.run(start_mode)
     finally:
@@ -27,7 +27,7 @@ if __name__ == '__main__':
 `if __name__ == '__main__':`은 다른 모듈에서 `main.py`를 import할 때 게임이 자동 실행되는 것을 막는다. `try/finally`는 게임 루프가 예외로 끝나도 캔버스 닫기를 시도한다.
 
 1. `start_mode`에 실행할 모듈을 지정한다. 로고부터 시작하려면 `logo_mode`, 곧바로 플레이하려면 `play_mode`를 가져온다.
-2. 캔버스 크기를 게임의 좌표계와 일치시켜 연다.
+2. 캔버스를 기준 해상도인 FHD(1920×1080)로 연다. 게임 좌표계와 화면 배치를 이 크기에 맞춘다.
 3. 모듈 객체를 `game_framework.run(start_mode)`에 전달한다.
 4. 프레임워크가 끝난 뒤 캔버스를 닫는다.
 
@@ -65,7 +65,7 @@ my_game/
 - 모드 전환, 입력 처리, 월드 업데이트 코드를 `main.py`에 몰아넣지 않는다. 각 책임은 각각 `game_framework.py`, 모드 모듈, `game_world.py`와 게임 객체에 둔다.
 - 모듈을 import하는 이름은 파일명과 일치해야 한다. 예를 들어 `play_mode.py`는 `import play_mode`로 가져온다.
 - 이미지·폰트 경로가 상대 경로라면 프로그램을 실행하는 작업 디렉터리와 리소스 파일의 위치를 일치시킨다.
-- 캔버스 크기와 게임 객체 좌표, 배경 이미지 크기를 함께 조정한다. 창 크기만 바꾸면 객체 위치와 화면 구성이 자동으로 바뀌지는 않는다.
+- 캔버스 기준 해상도는 FHD(1920×1080)다. 캔버스 크기와 게임 객체 좌표, 배경 이미지 크기를 함께 조정한다. 창 크기만 바꾸면 객체 위치와 화면 구성이 자동으로 바뀌지는 않는다.
 
 ## 실행 흐름
 

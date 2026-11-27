@@ -69,7 +69,12 @@ class ScrollingBackground:
 
     def draw(self):
         for x in (self.offset - self.width, self.offset):
-            self.image.draw(x + self.width / 2, SCREEN_HEIGHT / 2)
+            self.image.draw(
+                x + self.width / 2,
+                SCREEN_HEIGHT / 2,
+                self.width,
+                SCREEN_HEIGHT,
+            )
 
 
 class Ground:
