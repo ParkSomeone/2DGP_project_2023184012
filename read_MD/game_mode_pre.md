@@ -10,8 +10,8 @@
 | 로딩 | 없음 | 없음 | MD 파일 없음 | 전용 설계 문서와 모드 소스가 확인되지 않음 |
 | 옵션 | 없음 | 없음 | MD 파일 없음 | 전용 설계 문서와 모드 소스가 확인되지 않음 |
 | 캐릭터선택 | 없음 | 없음 | MD 파일 없음 | 전용 설계 문서와 모드 소스가 확인되지 않음 |
-| 게임(추격) | `MD/play_mode.md`, `MD/skill.md`, `pre_MD/stage_mode_pre_prd.md`, `pre_MD/charator_pre_prd.md` | `sorce/play_mode.py`, `sorce/player.py`, `sorce/stage_objects.py`, 관련 스테이지 모듈 | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 기본 추격 스테이지는 구현되어 있으나 `MD/skill.md`의 검풍 돌진, 지정 범위 베기, 모험가의 일격 및 패시브 효과는 현재 프로토타입에 반영되지 않음 |
-| 스테이지 선택 | `pre_MD/stage_node_pre_prd.md` | 없음 | MD 파일만 존재함 | 노드 맵과 선택 규칙 문서는 있으나 전용 개발 모드 파일이 확인되지 않음 |
+| 게임(추격) | `prd_MD/chase_stage.md`, `prd_MD/charator_pre_prd.md`, `prd_MD/skill.md`, `pre_prd_MD/stage_mode_pre_prd.md`, `read_MD/play_mode.md` | `sorce/play_mode.py`, `sorce/player.py`, `sorce/stage_objects.py`, 관련 스테이지 모듈 | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 기본 추격 스테이지는 구현되어 있으나 `prd_MD/skill.md`의 검풍 돌진, 지정 범위 베기, 모험가의 일격 및 패시브 효과는 현재 프로토타입에 반영되지 않음 |
+| 스테이지 선택 | `prd_MD/stage_node_pre_prd.md` | 없음 | MD 파일만 존재함 | 노드 맵과 선택 규칙 문서는 있으나 전용 개발 모드 파일이 확인되지 않음 |
 | 게임(보스전) | 없음 | 없음 | MD 파일 없음 | 추격 프로토타입 안의 보스 객체는 별도 보스전 모드 개발 파일로 보지 않음 |
 | 강화 | 없음 | 없음 | MD 파일 없음 | 추격 모드가 `upgrade_requested` 이벤트를 내지만 강화 화면 모드는 없음 |
 | 일시정지 | 없음 | 없음 | MD 파일 없음 | 프레임워크의 모드 스택 기능은 있으나 일시정지 화면 모드는 없음 |
