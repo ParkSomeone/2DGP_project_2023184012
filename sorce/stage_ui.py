@@ -94,74 +94,154 @@ def draw_bar(x, y, width, height, ratio, color):
     draw_rectangle(x, y, x + width, y + height, 218, 198, 160, 255)
 
 
+def draw_centered_text(text, center_x, y, max_width, scale, color):
+    fitted_scale = max(1, min(scale, max_width // max(1, len(text) * 6)))
+    x = center_x - len(text) * 6 * fitted_scale // 2
+    draw_text(text, x, y, fitted_scale, color)
+
+
 def draw_hud(player, boss, remaining_time, events, outcome):
-    draw_rectangle(20, SCREEN_HEIGHT - 104, 418, SCREEN_HEIGHT - 22,
-                   28, 27, 45, 205, True)
-    draw_text("HP", 34, SCREEN_HEIGHT - 55, 2, (255, 232, 210))
+    scale = min(SCREEN_WIDTH / 1920, SCREEN_HEIGHT / 1080)
+    font_scale = max(1, min(3, int(round(2 * scale))))
+    margin_x = max(12, int(round(20 * scale)))
+    margin_y = max(12, int(round(22 * scale)))
+    panel_width = int(round(398 * scale))
+    panel_height = int(round(82 * scale))
+    panel_left = margin_x
+    panel_top = SCREEN_HEIGHT - margin_y
+    panel_bottom = panel_top - panel_height
+
+    draw_rectangle(
+        panel_left,
+        panel_bottom,
+        panel_left + panel_width,
+        panel_top,
+        28,
+        27,
+        45,
+        205,
+        True,
+    )
+    draw_text(
+        "HP",
+        panel_left + int(round(14 * scale)),
+        SCREEN_HEIGHT - int(round(55 * scale)),
+        font_scale,
+        (255, 232, 210),
+    )
     draw_bar(
-        72,
-        SCREEN_HEIGHT - 58,
-        270,
-        18,
+        panel_left + int(round(52 * scale)),
+        SCREEN_HEIGHT - int(round(58 * scale)),
+        int(round(270 * scale)),
+        max(8, int(round(18 * scale))),
         player.hp / player.max_hp,
         (203, 67, 83),
     )
     draw_text(
         f"LV {player.level}  XP {player.experience:03d}",
-        34,
-        SCREEN_HEIGHT - 88,
-        2,
+        panel_left + int(round(14 * scale)),
+        SCREEN_HEIGHT - int(round(88 * scale)),
+        font_scale,
         (238, 215, 164),
     )
     draw_text(
         f"Q {player.potions}  UPG {player.upgrade_tokens}",
-        230,
-        SCREEN_HEIGHT - 88,
-        2,
+        panel_left + int(round(210 * scale)),
+        SCREEN_HEIGHT - int(round(88 * scale)),
+        font_scale,
         (238, 215, 164),
     )
 
     timer = max(0, int(remaining_time))
     minutes, seconds = divmod(timer, 60)
-    draw_rectangle(SCREEN_WIDTH - 236, SCREEN_HEIGHT - 75,
-                   SCREEN_WIDTH - 20, SCREEN_HEIGHT - 22,
-                   28, 27, 45, 205, True)
+    timer_width = int(round(216 * scale))
+    timer_height = int(round(53 * scale))
+    timer_left = SCREEN_WIDTH - margin_x - timer_width
+    timer_bottom = SCREEN_HEIGHT - margin_y - timer_height
+    draw_rectangle(
+        timer_left,
+        timer_bottom,
+        SCREEN_WIDTH - margin_x,
+        SCREEN_HEIGHT - margin_y,
+        28,
+        27,
+        45,
+        205,
+        True,
+    )
     draw_text(
         f"STAGE {minutes:02d}:{seconds:02d}",
-        SCREEN_WIDTH - 218,
-        SCREEN_HEIGHT - 58,
-        2,
+        timer_left + int(round(18 * scale)),
+        timer_bottom + int(round(17 * scale)),
+        font_scale,
         (255, 232, 210),
     )
 
-    draw_text("W E R AIM", 36, 34, 2, (230, 215, 190))
+    controls_y = max(12, int(round(34 * scale)))
+    controls_left = margin_x
+    draw_text(
+        "W E R AIM",
+        controls_left,
+        controls_y,
+        font_scale,
+        (230, 215, 190),
+    )
     for index, key in enumerate(("w", "e", "r")):
-        x = 186 + index * 110
+        x = margin_x + int(round(148 * scale)) + index * int(
+            round(110 * scale)
+        )
         cooldown = player.cooldowns[key]
         label = "READY" if cooldown <= 0 else f"{cooldown:.1f}"
-        draw_text(f"{key.upper()} {label}", x, 34, 2,
-                  (255, 221, 150) if cooldown <= 0 else (176, 171, 181))
+        draw_text(
+            f"{key.upper()} {label}",
+            x,
+            controls_y,
+            font_scale,
+            (255, 221, 150) if cooldown <= 0 else (176, 171, 181),
+        )
 
     if boss.alive:
-        draw_text("BOSS", SCREEN_WIDTH - 260, SCREEN_HEIGHT - 112,
-                  2, (255, 211, 157))
+        boss_bar_width = int(round(162 * scale))
+        boss_x = SCREEN_WIDTH - margin_x - boss_bar_width - int(
+            round(64 * scale)
+        )
+        boss_y = SCREEN_HEIGHT - margin_y - int(round(90 * scale))
+        draw_text(
+            "BOSS",
+            boss_x,
+            boss_y,
+            font_scale,
+            (255, 211, 157),
+        )
         draw_bar(
-            SCREEN_WIDTH - 188,
-            SCREEN_HEIGHT - 112,
-            162,
-            14,
+            boss_x + int(round(72 * scale)),
+            boss_y,
+            boss_bar_width,
+            max(8, int(round(14 * scale))),
             boss.hp / boss.max_hp,
             (180, 51, 91),
         )
 
     if player.state == "AIM":
-        draw_text("AIM - CLICK FIRE / RIGHT CLICK CANCEL",
-                  SCREEN_WIDTH // 2 - 256, SCREEN_HEIGHT - 62, 2,
-                  (255, 229, 164))
+        prompt = "AIM - CLICK FIRE / RIGHT CLICK CANCEL"
+        draw_centered_text(
+            prompt,
+            SCREEN_WIDTH // 2,
+            SCREEN_HEIGHT - int(round(62 * scale)),
+            SCREEN_WIDTH - 2 * margin_x,
+            font_scale,
+            (255, 229, 164),
+        )
     elif events:
-        draw_text("EVENT READY - INTEGRATE NEXT MODE",
-                  SCREEN_WIDTH // 2 - 210, SCREEN_HEIGHT - 62, 2,
-                  (235, 219, 180))
+        prompt = "EVENTS READY"
+        draw_centered_text(
+            prompt,
+            SCREEN_WIDTH // 2,
+            SCREEN_HEIGHT - int(round(62 * scale)),
+            SCREEN_WIDTH - 2 * margin_x,
+            font_scale,
+            (235, 219, 180),
+        )
 
     if outcome:
         message = {
@@ -169,28 +249,38 @@ def draw_hud(player, boss, remaining_time, events, outcome):
             "player_died": "GAME OVER",
             "boss_defeated": "BOSS DEFEATED",
         }[outcome]
+        box_width = min(
+            int(round(560 * scale)),
+            SCREEN_WIDTH - 2 * margin_x,
+        )
+        box_height = int(round(102 * scale))
+        box_left = (SCREEN_WIDTH - box_width) // 2
+        box_bottom = (SCREEN_HEIGHT - box_height) // 2
         draw_rectangle(
-            SCREEN_WIDTH // 2 - 280,
-            SCREEN_HEIGHT // 2 - 48,
-            SCREEN_WIDTH // 2 + 280,
-            SCREEN_HEIGHT // 2 + 54,
+            box_left,
+            box_bottom,
+            box_left + box_width,
+            box_bottom + box_height,
             28,
             27,
             45,
             225,
             True,
         )
-        draw_text(
+        draw_centered_text(
             message,
-            SCREEN_WIDTH // 2 - len(message) * 9,
-            SCREEN_HEIGHT // 2,
-            3,
+            SCREEN_WIDTH // 2,
+            box_bottom + int(round(55 * scale)),
+            box_width - int(round(32 * scale)),
+            font_scale,
             (255, 229, 164),
         )
-        draw_text(
-            "RESULT EVENT QUEUED - ESC TO EXIT",
-            SCREEN_WIDTH // 2 - 198,
-            SCREEN_HEIGHT // 2 - 30,
-            2,
+        result_hint = "RESULT EVENT QUEUED - ESC TO EXIT"
+        draw_centered_text(
+            result_hint,
+            SCREEN_WIDTH // 2,
+            box_bottom + int(round(20 * scale)),
+            box_width - int(round(32 * scale)),
+            font_scale,
             (232, 215, 187),
         )

@@ -1,6 +1,6 @@
-import os
-
 import game_framework
+import game_progress
+from character_data import get_character_definition
 from pico2d import (
     SDL_KEYDOWN,
     SDL_KEYUP,
@@ -35,14 +35,14 @@ from stage_config import (
 from stage_rules import aim_direction, award_experience
 
 
-_image_path = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "image", "player_run.png")
-)
-
-
 class Player:
     def __init__(self):
-        self.image = load_image(_image_path)
+        self.character = get_character_definition(
+            game_progress.selected_character
+        )
+        self.image = load_image(self.character.image_path)
+        self.character_type = self.character.character_type
+        self.active_skills = self.character.active_skills
         self.x = float(PLAYER_START_X)
         self.y = float(GROUND_TOP)
         self.width = PLAYER_WIDTH
@@ -54,7 +54,9 @@ class Player:
         self.experience = 0
         self.potions = PLAYER_START_POTIONS
         self.upgrade_tokens = 0
-        self.cooldowns = {"w": 0.0, "e": 0.0, "r": 0.0}
+        self.cooldowns = {
+            key: 0.0 for key in self.active_skills
+        }
         self.passive_slots = [0.0, 0.0, 0.0]
         self.auto_attack_timer = 0.5
         self.invulnerable_timer = 0.0

@@ -1,8 +1,8 @@
 import math
 
 
-SCREEN_WIDTH = 1920
-SCREEN_HEIGHT = 1080
+SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 720
 
 GROUND_TOP = 128
 PLATFORM_HEIGHTS = (340, 550)
@@ -48,12 +48,5 @@ BOSS_HP = 100
 BOSS_X = SCREEN_WIDTH - 130
 BOSS_WIDTH = 220
 BOSS_HEIGHT = 270
-
-# Temporary active-skill behavior until individual skill designs are supplied.
-ACTIVE_SKILLS = {
-    "w": {"damage": 12, "cooldown": 3.0, "speed": 780.0, "count": 1},
-    "e": {"damage": 8, "cooldown": 5.0, "speed": 690.0, "count": 3},
-    "r": {"damage": 30, "cooldown": 9.0, "speed": 520.0, "count": 1},
-}
 
 MAX_FRAME_DELTA = 0.05

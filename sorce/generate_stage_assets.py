@@ -163,7 +163,7 @@ def make_platform(kind):
     return canvas
 
 
-def make_player_sheet():
+def make_player_sheet(style="default"):
     canvas = Canvas(64 * 4, 96, (0, 0, 0, 0))
     outline = (31, 29, 48, 255)
     hood = (58, 108, 157, 255)
@@ -172,6 +172,11 @@ def make_player_sheet():
     scarf = (235, 181, 91, 255)
     skin = (232, 183, 145, 255)
     boot = (69, 48, 56, 255)
+    if style == "ranged":
+        hood = (73, 127, 91, 255)
+        hood_light = (122, 173, 113, 255)
+        coat = (70, 87, 75, 255)
+        scarf = (184, 137, 213, 255)
     for frame in range(4):
         offset = frame * 64
         stride = (frame % 2) * 5
@@ -189,6 +194,28 @@ def make_player_sheet():
         canvas.rect(offset + 20, 42, offset + 37, 47, (246, 202, 119, 255))
         canvas.rect(offset + 24, 47, offset + 29, 52, (48, 39, 51, 255))
         canvas.rect(offset + 8, 52, offset + 39, 62, (55, 50, 77, 255))
+        if style == "melee":
+            canvas.line(
+                offset + 39,
+                43,
+                offset + 56,
+                25 + frame % 2 * 3,
+                (214, 218, 228, 255),
+                3,
+            )
+            canvas.line(
+                offset + 37,
+                45,
+                offset + 43,
+                50,
+                (151, 100, 68, 255),
+                3,
+            )
+        elif style == "ranged":
+            canvas.line(offset + 43, 29, offset + 51, 43, (186, 128, 83, 255), 3)
+            canvas.line(offset + 51, 43, offset + 43, 58, (186, 128, 83, 255), 3)
+            canvas.line(offset + 47, 31, offset + 47, 57, (235, 222, 194, 255), 1)
+            canvas.line(offset + 43, 44, offset + 58, 44, (224, 218, 198, 255), 2)
 
         leg_y = 63
         if frame in (0, 2):
@@ -289,6 +316,8 @@ def main():
         "platform_mid.png": make_platform("mid"),
         "platform_end.png": make_platform("end"),
         "player_run.png": make_player_sheet(),
+        "character_type1.png": make_player_sheet("melee"),
+        "character_type2.png": make_player_sheet("ranged"),
         "monster.png": make_monster(),
         "boss.png": make_boss(),
         "chest.png": make_chest(),

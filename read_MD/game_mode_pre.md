@@ -6,12 +6,12 @@
 
 | 게임 모드 | 모드 MD | 개발 파일 | 상태 | 근거 및 메모 |
 |---|---|---|---|---|
-| 타이틀 | `prd_MD/GameMode_title.md` | 없음 | MD 파일만 존재함 | 타이틀 모드 개발 문서는 있으나 전용 모드 소스는 확인되지 않음 |
-| 로딩 | `prd_MD/GameMode_load.md` | 없음 | MD 파일만 존재함 | 로딩 모드 개발 문서는 있으나 전용 모드 소스는 확인되지 않음. 현재 `sorce/main.py`는 `play_mode`를 시작 모드로 지정함 |
+| 타이틀 | `prd_MD/GameMode_title.md` | `sorce/title_mode.py` | MD 파일의 내용이 반영된 개발 진행됨 | 마우스 클릭으로 게임 시작·종료를 처리함. 설정 항목은 별도 PRD가 생길 때까지 비활성화함 |
+| 로딩 | `prd_MD/GameMode_load.md` | `sorce/load_mode.py` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 초기 실행 후 3초가 지나면 타이틀로 전환함. 공통 리소스 선로딩은 아직 없으며 기존 오브젝트가 각 장면에서 자원을 읽음 |
 | 옵션 | 없음 | 없음 | MD 파일 없음 | 전용 설계 문서와 모드 소스가 확인되지 않음 |
-| 캐릭터선택 | `prd_MD/GameMode_character_select.md`, `prd_MD/charator.md` | 없음 | MD 파일만 존재함 | 타이틀의 게임 시작 후 근거리/원거리 캐릭터를 선택해 외형·액티브 스킬 정보를 정하고 추격 스테이지 모드로 바로 전달하는 규칙을 문서화함. 전용 모드 소스는 확인되지 않음 |
-| 게임(추격) | `prd_MD/chase_stage.md`, `prd_MD/charator_pre_prd.md`, `prd_MD/skill.md`, `pre_prd_MD/stage_mode_pre_prd.md`, `read_MD/play_mode.md` | `sorce/play_mode.py`, `sorce/player.py`, `sorce/stage_objects.py`, 관련 스테이지 모듈 | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 기본 추격 스테이지는 구현되어 있으나 `prd_MD/skill.md`의 검풍 돌진, 지정 범위 베기, 모험가의 일격 및 패시브 효과는 현재 프로토타입에 반영되지 않음 |
-| 스테이지 선택 | `prd_MD/GmaeMode_stage_node.md` | 없음 | MD 파일만 존재함 | 캐릭터 선택 후 첫 추격 스테이지로 바로 진입하고, 첫 클리어 스테이지를 루트로 삼는 노드 맵 규칙을 문서화함. 초기 5개 층 구성, 클리어마다 최상단 층·경로·이벤트 추가 갱신, 진행에 따른 과거 층 숨김 표시, 첫 루트 제외 신규 노드 15% 특수효과 확률과 노드 시각 이펙트를 포함함. `sorce/`에 전용 개발 모드 파일은 확인되지 않음 |
+| 캐릭터선택 | `prd_MD/GameMode_character_select.md`, `prd_MD/charator.md`, `prd_MD/charater_type1.md`, `prd_MD/charater_type2.md` | `sorce/character_select_mode.py`, `sorce/game_progress.py`, `sorce/character_data.py`, `image/character_type1.png`, `image/character_type2.png` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 선택 종류에 따라 `Player`의 스프라이트와 액티브 스킬 메타데이터가 달라짐. 각 스킬의 실제 타격 모양·범위 등 종류별 효과는 추가 구현이 필요함 |
+| 게임(추격) | `prd_MD/chase_stage.md`, `prd_MD/charator_pre_prd.md`, `prd_MD/skill.md`, `pre_prd_MD/stage_mode_pre_prd.md`, `read_MD/play_mode.md` | `sorce/play_mode.py`, `sorce/player.py`, `sorce/stage_ui.py`, `sorce/stage_objects.py`, 관련 스테이지 모듈 | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | HUD를 캔버스 크기 기준으로 배치하고 생존 이벤트를 스테이지 노드 모드로 한 번 전달함. 액티브 스킬의 전체 기획 효과 및 패시브 효과는 아직 반영되지 않음 |
+| 스테이지 선택 | `prd_MD/GmaeMode_stage_node.md` | `sorce/stage_node_mode.py`, `sorce/game_progress.py` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 생존 결과 이후 루트·5개 라인·같거나 인접한 라인의 선택 가능한 다음 노드를 표시하고 클릭 시 추격 모드로 이동함. 초기 5개 층, 층 추가·경로 이력, 특수효과 및 보스 노드 규칙은 미구현임 |
 | 게임(보스전) | 없음 | 없음 | MD 파일 없음 | 추격 프로토타입 안의 보스 객체는 별도 보스전 모드 개발 파일로 보지 않음 |
 | 강화 | 없음 | 없음 | MD 파일 없음 | 추격 모드가 `upgrade_requested` 이벤트를 내지만 강화 화면 모드는 없음 |
 | 일시정지 | 없음 | 없음 | MD 파일 없음 | 프레임워크의 모드 스택 기능은 있으나 일시정지 화면 모드는 없음 |

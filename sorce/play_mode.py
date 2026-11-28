@@ -1,5 +1,6 @@
 import game_framework
 import game_world
+import game_progress
 from pico2d import (
     SDL_BUTTON_LEFT,
     SDL_BUTTON_RIGHT,
@@ -21,7 +22,6 @@ from player import Player
 from boss import Boss
 from monster import Monster
 from stage_config import (
-    ACTIVE_SKILLS,
     AIM_MAX_DURATION,
     AUTO_ATTACK_DAMAGE,
     AUTO_ATTACK_RANGE,
@@ -44,7 +44,8 @@ from stage_objects import (
     create_initial_platforms,
 )
 from stage_rules import intersects, simulation_scale
-from stage_ui import draw_hud, draw_text
+from stage_ui import draw_centered_text, draw_hud
+import stage_node_mode
 
 
 _PLAYER_SKILL_KEYS = {
@@ -63,6 +64,7 @@ _mouse_y = SCREEN_HEIGHT / 2
 _remaining_time = STAGE_DURATION
 _outcome = None
 _aim_elapsed = 0.0
+_survival_transitioned = False
 
 
 def consume_events():
@@ -101,30 +103,37 @@ def _start_aim(skill_key):
 def _fire_active_skill():
     global _aim_elapsed
     skill_key = _player.selected_skill
-    if _player.state != "AIM" or skill_key not in ACTIVE_SKILLS:
+    if _player.state != "AIM" or skill_key not in _player.active_skills:
         return
 
     _aim_elapsed = 0.0
-    skill = ACTIVE_SKILLS[skill_key]
+    skill = _player.active_skills[skill_key]
     origin_x = _player.x + _player.aim_direction * 26
     origin_y = _player.y + _player.height * 0.68
     horizontal_distance = max(abs(_mouse_x - _player.x), 1.0)
     slope = (_mouse_y - origin_y) / horizontal_distance
-    spread = (-0.12, 0.0, 0.12) if skill["count"] == 3 else (0.0,)
+    if skill.projectile_count == 1:
+        spread = (0.0,)
+    else:
+        spread = tuple(
+            -skill.spread_angle / 2
+            + skill.spread_angle * index / (skill.projectile_count - 1)
+            for index in range(skill.projectile_count)
+        )
     for angle_offset in spread:
         game_world.add_object(
             Projectile(
                 origin_x,
                 origin_y,
                 _player.aim_direction,
-                skill["damage"],
-                skill["speed"],
+                skill.damage,
+                skill.projectile_speed,
                 active_skill=True,
                 angle=slope + angle_offset,
             ),
             1,
         )
-    _player.cooldowns[skill_key] = skill["cooldown"]
+    _player.cooldowns[skill_key] = skill.cooldown
     _player.selected_skill = None
     _player.cancel_aim()
 
@@ -132,12 +141,14 @@ def _fire_active_skill():
 def init():
     global _player, _boss, _spawner, _platforms
     global _remaining_time, _outcome, _stage_events, _aim_elapsed
+    global _survival_transitioned
 
     game_world.clear()
     _stage_events = []
     _remaining_time = STAGE_DURATION
     _outcome = None
     _aim_elapsed = 0.0
+    _survival_transitioned = False
     game_framework.simulation_scale = 1.0
 
     game_world.add_object(ScrollingBackground(), 0)
@@ -429,12 +440,31 @@ def _finish_stage(outcome):
     _emit_event(outcome)
 
 
+def _route_survived_event():
+    global _survival_transitioned
+    if _survival_transitioned:
+        return False
+
+    if not any(event["type"] == "survived" for event in _stage_events):
+        return False
+
+    pending = consume_events()
+    _stage_events.extend(
+        event for event in pending if event["type"] != "survived"
+    )
+    game_progress.record_stage_clear()
+    _survival_transitioned = True
+    game_framework.change_mode(stage_node_mode)
+    return True
+
+
 def update():
     global _remaining_time, _aim_elapsed
 
     dt = min(MAX_FRAME_DELTA, max(0.0, game_framework.frame_time))
     game_framework.frame_time = dt
     if _outcome is not None:
+        _route_survived_event()
         return
 
     if _player.state == "AIM":
@@ -465,6 +495,7 @@ def update():
 
     if _remaining_time <= 0:
         _finish_stage("survived")
+        _route_survived_event()
 
 
 def render():
@@ -479,11 +510,14 @@ def render():
             _outcome,
         )
         if _outcome is None:
-            draw_text(
+            scale = min(SCREEN_WIDTH / 1920, SCREEN_HEIGHT / 1080)
+            font_scale = max(1, min(3, int(round(2 * scale))))
+            draw_centered_text(
                 "A/D MOVE  SPACE JUMP  S+SPACE DROP  W/E/R AIM  Q HEAL",
-                SCREEN_WIDTH // 2 - 270,
-                SCREEN_HEIGHT - 32,
-                2,
+                SCREEN_WIDTH // 2,
+                SCREEN_HEIGHT - int(round(32 * scale)),
+                SCREEN_WIDTH - int(round(40 * scale)),
+                font_scale,
                 (237, 223, 199),
             )
     update_canvas()
