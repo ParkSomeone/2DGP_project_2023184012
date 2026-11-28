@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="title desc">
+  <title id="title">근접 공격형 액티브 스킬 개념도</title>
+  <desc id="desc">검기, 발도, 난도의 범위와 이동을 측면 플랫폼 스테이지에서 표현한 설명용 예시</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111b32"/><stop offset="1" stop-color="#202b46"/>
+    </linearGradient>
+    <marker id="arrow-cyan" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#48d9e9"/></marker>
+    <marker id="arrow-yellow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffd166"/></marker>
+    <marker id="arrow-white" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f5f7ff"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#f5f7ff}
+      .panel{fill:url(#bg);stroke:#435271;stroke-width:2}
+      .floor{stroke:#8fa3c7;stroke-width:13;stroke-linecap:round}
+      .floorTop{stroke:#c2d2ef;stroke-width:3;stroke-linecap:round}
+      .enemy{fill:#fa6c78;stroke:#ffd8dc;stroke-width:2}
+      .player{fill:#f2c14e;stroke:#fff0b3;stroke-width:3}
+      .small{font-size:20px;fill:#c2cce0}
+    </style>
+  </defs>
+  <rect width="1600" height="1050" fill="#0b1222"/>
+  <text x="800" y="58" text-anchor="middle" font-size="38" font-weight="700">근접 공격형 액티브 스킬 — 개념 예시</text>
+  <text x="800" y="94" text-anchor="middle" font-size="20" fill="#bcc9e0">측면 시점 · 범위와 이동 방향을 보여주는 도식 (실제 크기·수치 아님)</text>
+
+  <!-- Panel 1: Sword wave -->
+  <g transform="translate(30 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">1. 검기</text>
+    <text x="28" y="88" class="small">플레이어 위치의 y는 유지 · 조준 x방향으로 발사</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <text x="40" y="720" class="small">아래층</text><text x="95" y="560" class="small">플랫폼</text><text x="40" y="400" class="small">위층</text>
+    <rect x="146" y="274" width="318" height="98" rx="12" fill="#48d9e9" fill-opacity=".24" stroke="#48d9e9" stroke-width="3" stroke-dasharray="10 7"/>
+    <line x1="166" y1="322" x2="442" y2="322" stroke="#48d9e9" stroke-width="5" marker-end="url(#arrow-cyan)"/>
+    <circle class="player" cx="125" cy="322" r="24"/><path d="M115 314l-18 8 18 8" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <circle class="enemy" cx="265" cy="345" r="17"/><circle class="enemy" cx="365" cy="300" r="17"/>
+    <text x="248" y="260" class="small">직사각형 범위가 화면 끝까지</text>
+    <path d="M125 265V290M115 265H135" stroke="#f5f7ff" stroke-width="3"/>
+    <text x="154" y="740" font-size="20">높이: 약 1~2층 범위</text>
+    <text x="154" y="773" class="small">캐릭터의 y좌표는 변하지 않음</text>
+    <rect x="32" y="790" width="18" height="18" fill="#48d9e9" fill-opacity=".35" stroke="#48d9e9" stroke-width="2"/><text x="60" y="806" class="small">조준 시 히트박스</text>
+  </g>
+
+  <!-- Panel 2: Iaido -->
+  <g transform="translate(550 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">2. 발도</text>
+    <text x="28" y="88" class="small">경로상의 적을 베며 조준 위치까지 이동</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <text x="40" y="720" class="small">시작 위치</text><text x="352" y="400" class="small">조준 위치</text>
+    <path d="M120 648L374 420" stroke="#ffd166" stroke-width="30" stroke-linecap="round" opacity=".26"/>
+    <path d="M120 648L374 420" stroke="#ffd166" stroke-width="3" stroke-dasharray="8 8" marker-end="url(#arrow-yellow)"/>
+    <circle class="player" cx="120" cy="648" r="24"/><path d="M131 642l18 6-18 6" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <circle cx="374" cy="420" r="27" fill="none" stroke="#ffd166" stroke-width="3" stroke-dasharray="5 5"/>
+    <circle class="enemy" cx="205" cy="570" r="17"/><circle class="enemy" cx="286" cy="498" r="17"/>
+    <line x1="120" y1="648" x2="374" y2="420" stroke="#f5f7ff" stroke-width="3" marker-end="url(#arrow-white)"/>
+    <text x="62" y="285" class="small">얇은 직사각형 히트박스</text>
+    <text x="73" y="748" font-size="20">조준 방향으로 돌진</text>
+    <text x="73" y="780" class="small">도착 지점 = 조준한 위치</text>
+    <rect x="32" y="790" width="18" height="18" fill="#ffd166" fill-opacity=".35" stroke="#ffd166" stroke-width="2"/><text x="60" y="806" class="small">이동 경로 / 공격 범위</text>
+  </g>
+
+  <!-- Panel 3: Circular attack -->
+  <g transform="translate(1070 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">3. 난도</text>
+    <text x="28" y="88" class="small">플레이어 중심 원형 범위 공격</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <circle cx="250" cy="480" r="142" fill="#c792ea" fill-opacity=".20" stroke="#d7a8ff" stroke-width="4" stroke-dasharray="12 7"/>
+    <circle class="player" cx="250" cy="480" r="25"/><path d="M239 472l-18 8 18 8" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <circle class="enemy" cx="145" cy="420" r="17"/><circle class="enemy" cx="350" cy="410" r="17"/><circle class="enemy" cx="300" cy="590" r="17"/>
+    <circle cx="430" cy="485" r="17" fill="#6b7488" stroke="#a3aec2" stroke-width="2"/>
+    <text x="76" y="700" font-size="20">플레이어 중심의 원 안에 있는</text>
+    <text x="76" y="733" font-size="20">몬스터에게 피해</text>
+    <text x="76" y="780" class="small">조준 방향·직선 히트박스 설명은 없음</text>
+    <circle cx="42" cy="799" r="9" fill="#c792ea" fill-opacity=".5" stroke="#d7a8ff" stroke-width="2"/><text x="60" y="806" class="small">피해 범위</text>
+  </g>
+
+  <text x="800" y="1007" text-anchor="middle" font-size="18" fill="#9eacc7">적색 원: 몬스터 · 금색 원: 플레이어 · 색칠된 도형: 공격 판정 예시</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="title desc">
+  <title id="title">원거리 공격형 액티브 스킬 개념도</title>
+  <desc id="desc">산탄, 화살비, 폭발화살의 조준 범위와 공격 방식을 표현한 설명용 예시</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111b32"/><stop offset="1" stop-color="#202b46"/></linearGradient>
+    <marker id="arrow-cyan" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#48d9e9"/></marker>
+    <marker id="arrow-yellow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffd166"/></marker>
+    <marker id="arrow-white" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f5f7ff"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#f5f7ff}
+      .panel{fill:url(#bg);stroke:#435271;stroke-width:2}
+      .floor{stroke:#8fa3c7;stroke-width:13;stroke-linecap:round}
+      .floorTop{stroke:#c2d2ef;stroke-width:3;stroke-linecap:round}
+      .enemy{fill:#fa6c78;stroke:#ffd8dc;stroke-width:2}
+      .player{fill:#f2c14e;stroke:#fff0b3;stroke-width:3}
+      .small{font-size:20px;fill:#c2cce0}
+      .arrow{stroke:#f5f7ff;stroke-width:3;marker-end:url(#arrow-white)}
+    </style>
+  </defs>
+  <rect width="1600" height="1050" fill="#0b1222"/>
+  <text x="800" y="58" text-anchor="middle" font-size="38" font-weight="700">원거리 공격형 액티브 스킬 — 개념 예시</text>
+  <text x="800" y="94" text-anchor="middle" font-size="20" fill="#bcc9e0">측면 시점 · 조준 영역과 공격 경로를 보여주는 도식 (실제 크기·수치 아님)</text>
+
+  <!-- Panel 1: Scatter -->
+  <g transform="translate(30 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">1. 산탄</text>
+    <text x="28" y="88" class="small">여러 화살이 부채꼴로 퍼져 발사</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <path d="M143 520L450 315L450 690Z" fill="#48d9e9" fill-opacity=".17" stroke="#48d9e9" stroke-width="3" stroke-dasharray="10 7"/>
+    <circle class="player" cx="122" cy="520" r="24"/><path d="M133 514l18 6-18 6" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <path class="arrow" d="M148 518L413 337"/><path class="arrow" d="M150 520L428 405"/><path class="arrow" d="M150 520L440 485"/><path class="arrow" d="M150 522L440 560"/><path class="arrow" d="M148 524L414 650"/>
+    <circle class="enemy" cx="260" cy="445" r="17"/><circle class="enemy" cx="330" cy="560" r="17"/><circle class="enemy" cx="390" cy="480" r="17"/>
+    <text x="205" y="285" class="small">부채꼴 조준 히트박스</text>
+    <text x="70" y="745" font-size="20">화살 여러 발이 퍼지는 방향으로 발사</text>
+    <path d="M32 790L50 778L50 802Z" fill="#48d9e9" fill-opacity=".35" stroke="#48d9e9" stroke-width="2"/><text x="60" y="806" class="small">조준 / 퍼짐 범위</text>
+  </g>
+
+  <!-- Panel 2: Rain -->
+  <g transform="translate(550 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">2. 화살비</text>
+    <text x="28" y="88" class="small">조준 x위치의 좌우 폭에 화살 낙하</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <rect x="230" y="145" width="150" height="545" fill="#ffd166" fill-opacity=".16" stroke="#ffd166" stroke-width="3" stroke-dasharray="10 7"/>
+    <line x1="305" y1="132" x2="305" y2="170" stroke="#ffd166" stroke-width="3"/><line x1="218" y1="154" x2="392" y2="154" stroke="#ffd166" stroke-width="3"/>
+    <path class="arrow" d="M250 185V655"/><path class="arrow" d="M283 185V655"/><path class="arrow" d="M316 185V655"/><path class="arrow" d="M349 185V655"/>
+    <circle class="enemy" cx="265" cy="445" r="17"/><circle class="enemy" cx="340" cy="580" r="17"/>
+    <circle class="player" cx="120" cy="648" r="24"/><path d="M131 642l18 6-18 6" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <text x="242" y="123" class="small">마우스 x좌표 중심</text>
+    <text x="92" y="330" class="small">세로: 창 높이 전체</text>
+    <text x="102" y="742" font-size="20">화살이 조준 폭 안에서 바닥까지 낙하</text>
+    <text x="102" y="778" class="small">가로 폭의 정확한 크기는 미정</text>
+    <rect x="32" y="790" width="18" height="18" fill="#ffd166" fill-opacity=".30" stroke="#ffd166" stroke-width="2"/><text x="60" y="806" class="small">조준 구간 / 낙하 폭</text>
+  </g>
+
+  <!-- Panel 3: Explosive arrow -->
+  <g transform="translate(1070 130)">
+    <rect class="panel" width="500" height="820" rx="22"/>
+    <text x="28" y="54" font-size="30" font-weight="700">3. 폭발화살</text>
+    <text x="28" y="88" class="small">조준 지점에 도착한 뒤 폭발</text>
+    <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
+    <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
+    <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
+    <circle cx="386" cy="362" r="73" fill="#c792ea" fill-opacity=".17" stroke="#d7a8ff" stroke-width="3" stroke-dasharray="9 7"/>
+    <circle cx="386" cy="362" r="43" fill="#ff8c42" fill-opacity=".25" stroke="#ffad65" stroke-width="3"/>
+    <path d="M375 349L390 359L380 368L396 380" fill="none" stroke="#fff0b3" stroke-width="4"/>
+    <circle class="player" cx="105" cy="650" r="24"/><path d="M116 644l18 6-18 6" fill="none" stroke="#f2c14e" stroke-width="5"/>
+    <path d="M132 642L326 404" stroke="#48d9e9" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#arrow-cyan)"/>
+    <path d="M139 632L324 405" stroke="#f5f7ff" stroke-width="5" marker-end="url(#arrow-white)"/>
+    <circle class="enemy" cx="230" cy="520" r="17"/><circle class="enemy" cx="292" cy="445" r="17"/>
+    <text x="184" y="595" class="small">경로 적중: 일반 공격 피해</text>
+    <text x="300" y="262" class="small">마우스 중심</text>
+    <text x="290" y="463" class="small">도착·폭발</text>
+    <text x="42" y="738" font-size="20">원형 조준 영역 안의 지점으로 발사</text>
+    <text x="42" y="773" class="small">폭발 범위는 설명용 예시 (크기 미정)</text>
+    <circle cx="42" cy="799" r="9" fill="#c792ea" fill-opacity=".45" stroke="#d7a8ff" stroke-width="2"/><text x="60" y="806" class="small">조준 범위</text>
+  </g>
+
+  <text x="800" y="1007" text-anchor="middle" font-size="18" fill="#9eacc7">적색 원: 몬스터 · 금색 원: 플레이어 · 색칠된 도형: 조준 또는 공격 범위 예시</text>
+</svg>
