@@ -32,6 +32,8 @@ GRAVITY = 1800.0
 
 WORLD_SCROLL_SPEED = 180.0
 STAGE_DURATION = 120.0
+# Enable this to use P as a shortcut for the final three seconds of a stage.
+DEBUG_MODE = True
 AIM_TIME_SCALE = 0.5
 AIM_MAX_DURATION = 3.0
 PLATFORM_LENGTH_SCALE = 2 / 3

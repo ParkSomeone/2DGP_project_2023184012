@@ -12,6 +12,7 @@ from pico2d import (
     SDL_QUIT,
     SDLK_ESCAPE,
     SDLK_e,
+    SDLK_p,
     SDLK_q,
     SDLK_r,
     SDLK_w,
@@ -42,6 +43,7 @@ from stage_config import (
     SCREEN_WIDTH,
     STAGE_DURATION,
     CHEST_UPGRADE_TOKENS,
+    DEBUG_MODE,
 )
 from stage_objects import (
     ArrowProjectile,
@@ -246,12 +248,17 @@ def init():
 
 
 def handle_events():
-    global _outcome, _aim_elapsed
+    global _outcome, _aim_elapsed, _remaining_time
 
     for event in get_events():
         if event.type == SDL_QUIT:
             game_framework.quit()
             return
+
+        if event.type == SDL_KEYDOWN and event.key == SDLK_p:
+            if DEBUG_MODE and _outcome is None:
+                _remaining_time = 3.0
+            continue
 
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             if _player is not None and _player.state == "AIM":
@@ -777,6 +784,8 @@ def resume():
 def finish():
     global _player, _boss, _spawner, _platforms
     game_framework.simulation_scale = 1.0
+    if _player is not None:
+        game_progress.store_player_state(_player)
     game_world.clear()
     _player = None
     _boss = None
