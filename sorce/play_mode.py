@@ -27,7 +27,6 @@ from monster import Monster
 from stage_config import (
     ACTIVE_SKILL_EFFECT_DURATION,
     AIM_MAX_DURATION,
-    AUTO_ATTACK_DAMAGE,
     AUTO_ATTACK_RANGE,
     AUTO_ATTACK_SPEED,
     GROUND_TOP,
@@ -93,6 +92,16 @@ def _emit_event(event_type, **payload):
     _stage_events.append({"type": event_type, **payload})
 
 
+def _skill_damage_values(skill_key):
+    skill = _player.active_skills[skill_key]
+    level = min(5, max(1, _player.active_skill_levels.get(skill_key, 1)))
+    count = max(1, int(skill.projectile_count))
+    base_total = int(skill.damage) * count
+    scaled_total = int(base_total * (1 + 0.75 * (level - 1)) + 0.5)
+    quotient, remainder = divmod(scaled_total, count)
+    return tuple(quotient + (1 if index < remainder else 0) for index in range(count))
+
+
 def _objects_of_type(object_type):
     for layer in game_world.world:
         for obj in tuple(layer):
@@ -124,6 +133,8 @@ def _fire_active_skill():
 
     _aim_elapsed = 0.0
     skill = _player.active_skills[skill_key]
+    skill_damage = _skill_damage_values(skill_key)
+    damage = skill_damage[0]
     origin_x = _player.x + _player.aim_direction * 26
     origin_y = _player.y + _player.height * 0.68
 
@@ -133,7 +144,7 @@ def _fire_active_skill():
                 origin_x,
                 origin_y,
                 _player.aim_direction,
-                skill.damage,
+                damage,
                 skill.projectile_speed,
             ),
             1,
@@ -142,7 +153,7 @@ def _fire_active_skill():
         _player.start_dash(
             _mouse_x,
             _mouse_y,
-            skill.damage,
+            damage,
         )
         _resolve_dash_hits()
         _player.finish_dash()
@@ -151,7 +162,7 @@ def _fire_active_skill():
             _player.x,
             _player.y + _player.height / 2,
             MELEE_AREA_RADIUS,
-            skill.damage,
+            damage,
             (255, 113, 92),
         )
     elif skill.kind == "spread":
@@ -165,7 +176,7 @@ def _fire_active_skill():
                 + skill.spread_angle * index / (count - 1)
                 for index in range(count)
             )
-        for angle_offset in offsets:
+        for index, angle_offset in enumerate(offsets):
             angle = base_angle + angle_offset
             velocity = (
                 math.cos(angle) * skill.projectile_speed,
@@ -176,7 +187,7 @@ def _fire_active_skill():
                     origin_x,
                     origin_y,
                     1 if velocity[0] >= 0 else -1,
-                    skill.damage,
+                    skill_damage[index],
                     skill.projectile_speed,
                     active_skill=True,
                     velocity=velocity,
@@ -195,7 +206,7 @@ def _fire_active_skill():
                         arrow_x,
                         SCREEN_HEIGHT + 16,
                         -1,
-                        skill.damage,
+                        skill_damage[index],
                         skill.projectile_speed,
                         active_skill=True,
                     ),
@@ -209,8 +220,8 @@ def _fire_active_skill():
                 _mouse_x,
                 _mouse_y,
                 skill.projectile_speed,
-                AUTO_ATTACK_DAMAGE,
-                skill.damage,
+                _player.auto_attack_damage,
+                damage,
                 RANGED_EXPLOSION_RADIUS,
             ),
             1,
@@ -636,7 +647,7 @@ def _try_auto_attack():
             _player.x - 26,
             origin_y,
             -1,
-            AUTO_ATTACK_DAMAGE,
+            _player.auto_attack_damage,
             AUTO_ATTACK_SPEED,
             angle=slope,
         ),

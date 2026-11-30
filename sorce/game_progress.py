@@ -28,6 +28,9 @@ _PLAYER_STATE_FIELDS = (
     "potions",
     "upgrade_tokens",
     "permanent_upgrades",
+    "auto_attack_upgrade_level",
+    "active_skill_levels",
+    "active_skill_upgrade_stacks",
 )
 
 
@@ -61,10 +64,12 @@ def store_player_state(player):
     global player_state
     player_state = {}
     for name in _PLAYER_STATE_FIELDS:
-        value = getattr(player, name, [] if name == "permanent_upgrades" else None)
+        default = [] if name == "permanent_upgrades" else {}
+        value = getattr(player, name, default)
         if value is not None:
             player_state[name] = (
-                list(value) if name == "permanent_upgrades" else value
+                list(value) if name == "permanent_upgrades" else
+                dict(value) if isinstance(value, dict) else value
             )
 
 
@@ -75,7 +80,8 @@ def restore_player_state(player):
         setattr(
             player,
             name,
-            list(value) if name == "permanent_upgrades" else value,
+            list(value) if name == "permanent_upgrades" else
+            dict(value) if isinstance(value, dict) else value,
         )
     return True
 

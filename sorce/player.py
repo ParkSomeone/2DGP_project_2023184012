@@ -67,6 +67,9 @@ class Player:
         self.potions = PLAYER_START_POTIONS
         self.upgrade_tokens = 0
         self.permanent_upgrades = []
+        self.auto_attack_upgrade_level = 0
+        self.active_skill_levels = {key: 1 for key in self.active_skills}
+        self.active_skill_upgrade_stacks = {key: 0 for key in self.active_skills}
         self.cooldowns = {
             key: 0.0 for key in self.active_skills
         }
@@ -411,6 +414,33 @@ class Player:
 
     def add_upgrade_token(self, count):
         self.upgrade_tokens += max(0, int(count))
+
+    @property
+    def auto_attack_damage(self):
+        return 1 + max(0, int(self.auto_attack_upgrade_level))
+
+    def apply_upgrade(self, upgrade_key):
+        """Apply one selected upgrade stack and spend one upgrade token."""
+        if self.upgrade_tokens <= 0:
+            return False
+        if upgrade_key == "auto_attack":
+            self.auto_attack_upgrade_level += 1
+        else:
+            key = upgrade_key[6:] if upgrade_key.startswith("skill_") else upgrade_key
+            if key not in self.active_skill_levels:
+                return False
+            if self.active_skill_levels[key] >= 5:
+                return False
+            if key not in self.active_skill_upgrade_stacks:
+                self.active_skill_upgrade_stacks[key] = 0
+            self.active_skill_upgrade_stacks[key] += 1
+            if self.active_skill_upgrade_stacks[key] >= 5:
+                self.active_skill_upgrade_stacks[key] = 0
+                self.active_skill_levels[key] = min(
+                    5, self.active_skill_levels[key] + 1
+                )
+        self.upgrade_tokens -= 1
+        return True
 
     def next_auto_attack_ready(self):
         if self.auto_attack_timer > 0:

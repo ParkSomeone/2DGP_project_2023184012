@@ -7,6 +7,8 @@ from pico2d import load_image
 from stage_config import (
     MONSTER_HEIGHT,
     MONSTER_HP,
+    MONSTER_HP_PER_INTERVAL,
+    MONSTER_HP_STAGE_INTERVAL,
     MONSTER_WIDTH,
     SCREEN_WIDTH,
     WORLD_SCROLL_SPEED,
@@ -19,11 +21,16 @@ _image_path = os.path.abspath(
 
 
 class Monster:
-    def __init__(self, x, ground_y):
+    def __init__(self, x, ground_y, stage_number=None):
         self.image = load_image(_image_path)
         self.x = float(x)
         self.ground_y = float(ground_y)
-        self.hp = MONSTER_HP
+        if stage_number is None:
+            import game_progress
+            stage_number = game_progress.current_stage
+        stage_number = max(1, int(stage_number))
+        hp_bonus = ((stage_number - 1) // MONSTER_HP_STAGE_INTERVAL) * MONSTER_HP_PER_INTERVAL
+        self.hp = MONSTER_HP + hp_bonus
         self.width = MONSTER_WIDTH
         self.height = MONSTER_HEIGHT
         self.alive = True
