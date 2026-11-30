@@ -1,4 +1,4 @@
-from random import randrange
+from random import choice, random, randrange
 from typing import Literal, Optional
 
 
@@ -6,6 +6,7 @@ CharacterType = Literal["melee", "ranged"]
 _CHARACTER_TYPES = ("melee", "ranged")
 LANE_COUNT = 5
 VISIBLE_LEVEL_COUNT = 5
+ADJACENT_CONNECTION_CHANCE = 0.25
 
 NodeId = tuple[int, int]
 stage_paths: dict[NodeId, tuple[NodeId, ...]] = {}
@@ -104,9 +105,17 @@ def _append_level(level):
         for lane in range(LANE_COUNT):
             previous = (level - 1, lane)
             if previous not in boss_nodes:
-                stage_paths[previous] = tuple(
-                    node for node in nodes if abs(node[1] - lane) <= 1
+                adjacent = tuple(
+                    node for node in nodes if abs(node[1] - lane) == 1
                 )
+                branches = [
+                    node for node in adjacent
+                    if random() < ADJACENT_CONNECTION_CHANCE
+                ]
+                # A terminal's predecessor must also offer a normal route.
+                if nodes[lane] in boss_nodes and not branches:
+                    branches.append(choice(adjacent))
+                stage_paths[previous] = tuple(sorted([nodes[lane], *branches]))
 
     stage_paths.update((node, ()) for node in nodes)
     _highest_level = level

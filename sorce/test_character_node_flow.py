@@ -100,14 +100,16 @@ class CharacterNodeFlowTests(unittest.TestCase):
             self.assertEqual(game_progress.stage_paths[(1, 2)], root_paths)
             self.assertEqual(game_progress.cleared_lanes[stage], 4)
 
-        game_progress.select_character("melee")
+        game_progress.start_new_game()
         self.assertEqual(game_progress.stage_paths, {})
         self.assertEqual(game_progress.cleared_lanes, {})
         self.assertEqual(tuple(game_progress.visible_levels()), ())
 
     def test_boss_terminal_keeps_an_alternate_path_for_predecessor(self):
         game_progress.reset()
-        with patch.object(game_progress, "randrange", return_value=4):
+        with patch.object(game_progress, "randrange", return_value=4), patch.object(
+            game_progress, "random", return_value=1.0
+        ):
             for stage in range(1, 9):
                 game_progress.record_stage_clear()
                 if stage == 1:
@@ -122,6 +124,28 @@ class CharacterNodeFlowTests(unittest.TestCase):
         self.assertEqual(game_progress.stage_paths[(10, 4)], ())
         self.assertFalse(game_progress.choose_next_lane(4))
         self.assertTrue(game_progress.choose_next_lane(3))
+
+    def test_adjacent_connections_use_independent_quarter_probability(self):
+        game_progress.reset()
+        # Per level, the five lanes have 1 + 2 + 2 + 2 + 1 neighbors.
+        rolls = [0.25, 0.249, 0.25, 0.249, 0.249, 0.25, 0.249, 0.25]
+        with patch.object(game_progress, "random", side_effect=rolls * 3):
+            game_progress.record_stage_clear()
+
+        self.assertEqual(game_progress.stage_paths[(2, 0)], ((3, 0),))
+        self.assertEqual(game_progress.stage_paths[(2, 1)], ((3, 0), (3, 1)))
+        self.assertEqual(
+            game_progress.stage_paths[(2, 2)], ((3, 1), (3, 2), (3, 3))
+        )
+        self.assertEqual(game_progress.stage_paths[(2, 3)], ((3, 3), (3, 4)))
+        self.assertEqual(game_progress.stage_paths[(2, 4)], ((3, 4),))
+        saved_paths = dict(game_progress.stage_paths)
+        with patch.object(game_progress, "random", return_value=0.0):
+            for _ in range(3):
+                game_progress.record_stage_clear()
+        for node, paths in saved_paths.items():
+            if node[0] < 5:
+                self.assertEqual(game_progress.stage_paths[node], paths)
 
 
 if __name__ == "__main__":
