@@ -5,7 +5,7 @@ from menu_ui import draw_loading
 from pico2d import SDL_QUIT, clear_canvas, get_events, update_canvas
 
 
-_LOADING_DURATION = 3.0
+_LOADING_DURATION = 1.0
 _elapsed = 0.0
 _transition_requested = False
 

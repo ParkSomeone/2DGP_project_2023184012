@@ -11,7 +11,7 @@
 | 옵션 | 없음 | 없음 | MD 파일 없음 | 전용 설계 문서와 모드 소스가 확인되지 않음 |
 | 캐릭터선택 | `prd_MD/GameMode_character_select.md`, `prd_MD/charator.md`, `prd_MD/charater_type1.md`, `prd_MD/charater_type2.md` | `sorce/character_select_mode.py`, `sorce/game_progress.py`, `sorce/character_data.py`, `image/character_type1.png`, `image/character_type2.png` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 선택 종류에 따라 `Player`의 스프라이트와 액티브 스킬 메타데이터가 달라짐. 각 스킬의 실제 타격 모양·범위 등 종류별 효과는 추가 구현이 필요함 |
 | 게임(추격) | `prd_MD/chase_stage.md`, `prd_MD/charator_pre_prd.md`, `prd_MD/charater_type1.md`, `prd_MD/charater_type2.md`, `prd_MD/skill.md`, `pre_prd_MD/stage_mode_pre_prd.md`, `read_MD/play_mode.md` | `sorce/play_mode.py`, `sorce/player.py`, `sorce/stage_ui.py`, `sorce/stage_objects.py`, `sorce/stage_config.py`, 관련 스테이지 모듈 | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 근접·원거리 6종 액티브 동작과 종류별 조준 표시를 구현하고 미정 범위는 `stage_config.py` 임시값으로 분리함. 발도는 경로 판정 후 조준 좌표로 순간이동함. 패시브 효과와 밸런스 검증은 미완료 |
-| 스테이지 선택 | `prd_MD/GmaeMode_stage_node.md` | `sorce/stage_node_mode.py`, `sorce/game_progress.py` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 생존 결과 이후 루트·5개 라인·같거나 인접한 라인의 선택 가능한 다음 노드를 표시하고 클릭 시 추격 모드로 이동함. 초기 5개 층, 층 추가·경로 이력, 특수효과 및 보스 노드 규칙은 미구현임 |
+| 스테이지 선택 | `prd_MD/GmaeMode_stage_node.md` | `sorce/stage_node_mode.py`, `sorce/game_progress.py` | 개발 파일이 존재하지만 최신 MD 파일 반영안됨 | 초기 5개 레벨, 루트의 5개 연결, 4레벨 이후 레벨 추가·화면 이동, 경로·클리어 이력 보존, 보스 종점과 직전 노드의 대체 경로를 구현함. 일반 노드 선택은 추격 모드로 연결됨. 특수효과, 보스전 진입 및 보스전 이후 라인 감소는 미구현임 |
 | 게임(보스전) | 없음 | 없음 | MD 파일 없음 | 추격 프로토타입 안의 보스 객체는 별도 보스전 모드 개발 파일로 보지 않음 |
 | 강화 | 없음 | 없음 | MD 파일 없음 | 추격 모드가 `upgrade_requested` 이벤트를 내지만 강화 화면 모드는 없음 |
 | 일시정지 | 없음 | 없음 | MD 파일 없음 | 프레임워크의 모드 스택 기능은 있으나 일시정지 화면 모드는 없음 |

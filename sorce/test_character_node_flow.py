@@ -82,6 +82,47 @@ class CharacterNodeFlowTests(unittest.TestCase):
         self.assertEqual(game_progress.current_lane, 2)
         change.assert_called_once_with(play_mode)
 
+    def test_level_window_moves_without_losing_prior_paths(self):
+        game_progress.reset()
+        game_progress.record_stage_clear()
+        self.assertEqual(tuple(game_progress.visible_levels()), (1, 2, 3, 4, 5))
+        self.assertEqual(stage_node_mode.available_lanes(), (0, 1, 2, 3, 4))
+        root_paths = game_progress.stage_paths[(1, 2)]
+        self.assertTrue(game_progress.choose_next_lane(4))
+
+        for stage in range(2, 7):
+            game_progress.record_stage_clear()
+            first_level = max(1, stage - 2)
+            self.assertEqual(
+                tuple(game_progress.visible_levels()),
+                tuple(range(first_level, first_level + 5)),
+            )
+            self.assertEqual(game_progress.stage_paths[(1, 2)], root_paths)
+            self.assertEqual(game_progress.cleared_lanes[stage], 4)
+
+        game_progress.select_character("melee")
+        self.assertEqual(game_progress.stage_paths, {})
+        self.assertEqual(game_progress.cleared_lanes, {})
+        self.assertEqual(tuple(game_progress.visible_levels()), ())
+
+    def test_boss_terminal_keeps_an_alternate_path_for_predecessor(self):
+        game_progress.reset()
+        with patch.object(game_progress, "randrange", return_value=4):
+            for stage in range(1, 9):
+                game_progress.record_stage_clear()
+                if stage == 1:
+                    self.assertTrue(game_progress.choose_next_lane(4))
+
+        self.assertEqual(tuple(game_progress.visible_levels()), (6, 7, 8, 9, 10))
+        self.assertIn((10, 4), game_progress.boss_nodes)
+        self.assertEqual(game_progress.stage_paths[(9, 4)], ((10, 3), (10, 4)))
+        self.assertTrue(game_progress.choose_next_lane(4))
+        game_progress.record_stage_clear()
+
+        self.assertEqual(game_progress.stage_paths[(10, 4)], ())
+        self.assertFalse(game_progress.choose_next_lane(4))
+        self.assertTrue(game_progress.choose_next_lane(3))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,8 +1,17 @@
+from random import randrange
 from typing import Literal, Optional
 
 
 CharacterType = Literal["melee", "ranged"]
 _CHARACTER_TYPES = ("melee", "ranged")
+LANE_COUNT = 5
+VISIBLE_LEVEL_COUNT = 5
+
+NodeId = tuple[int, int]
+stage_paths: dict[NodeId, tuple[NodeId, ...]] = {}
+cleared_lanes: dict[int, int] = {}
+boss_nodes: set[NodeId] = set()
+_highest_level = 0
 
 selected_character: Optional[CharacterType] = None
 current_stage = 1
@@ -12,10 +21,15 @@ last_cleared_stage: Optional[int] = None
 
 def reset():
     global selected_character, current_stage, current_lane, last_cleared_stage
+    global _highest_level
     selected_character = None
     current_stage = 1
     current_lane = 2
     last_cleared_stage = None
+    _highest_level = 0
+    stage_paths.clear()
+    cleared_lanes.clear()
+    boss_nodes.clear()
 
 
 def select_character(character_type: CharacterType):
@@ -28,13 +42,56 @@ def select_character(character_type: CharacterType):
 
 def record_stage_clear():
     global current_stage, last_cleared_stage
+    cleared_lanes[current_stage] = current_lane
     last_cleared_stage = current_stage
+    if current_stage == 1:
+        stage_paths[(1, current_lane)] = ()
+        for level in range(2, VISIBLE_LEVEL_COUNT + 1):
+            _append_level(level)
+    elif current_stage >= 4:
+        _append_level(current_stage + 2)
     current_stage += 1
+
+
+def _append_level(level):
+    global _highest_level
+    nodes = tuple((level, lane) for lane in range(LANE_COUNT))
+    if level % 10 == 0:
+        boss_nodes.add(nodes[randrange(LANE_COUNT)])
+
+    if level == 2:
+        stage_paths[(1, current_lane)] = nodes
+    else:
+        for lane in range(LANE_COUNT):
+            previous = (level - 1, lane)
+            if previous not in boss_nodes:
+                stage_paths[previous] = tuple(
+                    node for node in nodes if abs(node[1] - lane) <= 1
+                )
+
+    stage_paths.update((node, ()) for node in nodes)
+    _highest_level = level
+
+
+def visible_levels():
+    first = max(1, _highest_level - VISIBLE_LEVEL_COUNT + 1)
+    return range(first, _highest_level + 1)
+
+
+def available_lanes():
+    if last_cleared_stage is None:
+        return tuple(
+            lane for lane in range(LANE_COUNT) if abs(lane - current_lane) <= 1
+        )
+    cleared_node = (last_cleared_stage, cleared_lanes[last_cleared_stage])
+    return tuple(
+        node[1] for node in stage_paths[cleared_node] if node not in boss_nodes
+    )
 
 
 def choose_next_lane(lane: int):
     global current_lane
-    if lane < 0 or lane >= 5 or abs(lane - current_lane) > 1:
+    if lane not in available_lanes():
         return False
     current_lane = lane
     return True
