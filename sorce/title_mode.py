@@ -1,5 +1,6 @@
 import character_select_mode
 import game_framework
+import game_progress
 from menu_ui import draw_title, hit_title_button
 from pico2d import (
     SDL_BUTTON_LEFT,
@@ -29,6 +30,7 @@ def handle_events():
             SCREEN_HEIGHT - event.y,
         )
         if button == "start":
+            game_progress.start_new_game()
             game_framework.change_mode(character_select_mode)
             return
         if button == "exit":

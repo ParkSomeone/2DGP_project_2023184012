@@ -17,27 +17,66 @@ selected_character: Optional[CharacterType] = None
 current_stage = 1
 current_lane = 2
 last_cleared_stage: Optional[int] = None
+player_state: Optional[dict[str, object]] = None
+
+_PLAYER_STATE_FIELDS = (
+    "hp",
+    "max_hp",
+    "level",
+    "experience",
+    "potions",
+    "upgrade_tokens",
+    "permanent_upgrades",
+)
 
 
 def reset():
     global selected_character, current_stage, current_lane, last_cleared_stage
-    global _highest_level
+    global _highest_level, player_state
     selected_character = None
     current_stage = 1
     current_lane = 2
     last_cleared_stage = None
     _highest_level = 0
+    player_state = None
     stage_paths.clear()
     cleared_lanes.clear()
     boss_nodes.clear()
+
+
+def start_new_game():
+    """Clear all run progress; call only from the title's New Game action."""
+    reset()
 
 
 def select_character(character_type: CharacterType):
     if character_type not in _CHARACTER_TYPES:
         raise ValueError(f"Unknown character type: {character_type}")
     global selected_character
-    reset()
     selected_character = character_type
+
+
+def store_player_state(player):
+    global player_state
+    player_state = {}
+    for name in _PLAYER_STATE_FIELDS:
+        value = getattr(player, name, [] if name == "permanent_upgrades" else None)
+        if value is not None:
+            player_state[name] = (
+                list(value) if name == "permanent_upgrades" else value
+            )
+
+
+def restore_player_state(player):
+    if player_state is None:
+        return False
+    for name, value in player_state.items():
+        setattr(
+            player,
+            name,
+            list(value) if name == "permanent_upgrades" else value,
+        )
+    return True
 
 
 def record_stage_clear():

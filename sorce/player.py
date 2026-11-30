@@ -66,6 +66,7 @@ class Player:
         self.experience = 0
         self.potions = PLAYER_START_POTIONS
         self.upgrade_tokens = 0
+        self.permanent_upgrades = []
         self.cooldowns = {
             key: 0.0 for key in self.active_skills
         }
@@ -91,6 +92,8 @@ class Player:
         self.dash_hit_targets = set()
         self.dash_segment = None
         self.death_reported = False
+
+        game_progress.restore_player_state(self)
 
         self.machine = Machine(
             model=self,
