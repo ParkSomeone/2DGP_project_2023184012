@@ -1,3 +1,5 @@
+import math
+
 import game_framework
 import game_progress
 from character_data import get_character_definition
@@ -10,6 +12,7 @@ from pico2d import (
     SDLK_s,
     draw_circle,
     draw_line,
+    draw_rectangle,
     load_image,
 )
 from transitions import Machine
@@ -25,7 +28,14 @@ from stage_config import (
     PLAYER_START_POTIONS,
     PLAYER_START_X,
     PLAYER_WIDTH,
+    SCREEN_HEIGHT,
     SCREEN_WIDTH,
+    MELEE_AREA_RADIUS,
+    MELEE_DASH_AIM_THICKNESS,
+    MELEE_SLASH_BAND_HEIGHT,
+    RANGED_ARROW_RAIN_WIDTH,
+    RANGED_EXPLOSIVE_AIM_RADIUS,
+    RANGED_SHOTGUN_PREVIEW_RANGE,
     WORLD_SCROLL_SPEED,
     XP_REQUIRED_PER_LEVEL,
     LEVEL_UPGRADE_TOKENS,
@@ -45,6 +55,8 @@ class Player:
         self.active_skills = self.character.active_skills
         self.x = float(PLAYER_START_X)
         self.y = float(GROUND_TOP)
+        self.previous_x = self.x
+        self.previous_y = self.y
         self.width = PLAYER_WIDTH
         self.height = PLAYER_HEIGHT
         self.speed = PLAYER_SPEED
@@ -75,25 +87,30 @@ class Player:
         self.aim_direction = -1
         self.aim_mouse_x = self.x - 100
         self.aim_mouse_y = self.y + self.height * 0.7
+        self.dash_damage = 0
+        self.dash_hit_targets = set()
+        self.dash_segment = None
         self.death_reported = False
 
         self.machine = Machine(
             model=self,
-            states=("RUN", "AIM", "HITSTUN", "DEAD"),
+            states=("RUN", "AIM", "DASH", "HITSTUN", "DEAD"),
             initial="RUN",
             auto_transitions=False,
             transitions=(
                 {"trigger": "begin_aim", "source": "RUN", "dest": "AIM"},
                 {"trigger": "cancel_aim", "source": "AIM", "dest": "RUN"},
+                {"trigger": "begin_dash", "source": "AIM", "dest": "DASH"},
+                {"trigger": "finish_dash", "source": "DASH", "dest": "RUN"},
                 {
                     "trigger": "start_hitstun",
-                    "source": ("RUN", "AIM"),
+                    "source": ("RUN", "AIM", "DASH"),
                     "dest": "HITSTUN",
                 },
                 {"trigger": "recover", "source": "HITSTUN", "dest": "RUN"},
                 {
                     "trigger": "transition_to_dead",
-                    "source": ("RUN", "AIM", "HITSTUN"),
+                    "source": ("RUN", "AIM", "DASH", "HITSTUN"),
                     "dest": "DEAD",
                 },
             ),
@@ -157,6 +174,33 @@ class Player:
         self.begin_aim()
         return True
 
+    def start_dash(self, target_x, target_y, damage):
+        if self.state != "AIM":
+            return False
+        destination = (
+            min(SCREEN_WIDTH - self.width / 2, max(self.width / 2, float(target_x))),
+            min(
+                SCREEN_HEIGHT - self.height,
+                max(GROUND_TOP, float(target_y) - self.height / 2),
+            ),
+        )
+        start_x, start_y = self.x, self.y
+        self.x, self.y = destination
+        self.previous_x, self.previous_y = start_x, start_y
+        self.velocity_y = 0.0
+        self.grounded = False
+        self.drop_through_platform = None
+        self.dash_segment = (
+            start_x,
+            start_y + self.height / 2,
+            self.x,
+            self.y + self.height / 2,
+        )
+        self.dash_damage = int(damage)
+        self.dash_hit_targets.clear()
+        self.begin_dash()
+        return True
+
     def cancel_aiming(self):
         if self.state != "AIM":
             return False
@@ -210,7 +254,9 @@ class Player:
         if dt <= 0 or not self.alive:
             return
 
+        self.previous_x = self.x
         self.previous_y = self.y
+        self.dash_segment = None
         self.animation_time += dt
         self.invulnerable_timer = max(0.0, self.invulnerable_timer - dt)
         for key in self.cooldowns:
@@ -257,30 +303,106 @@ class Player:
             64,
             96,
             0,
-            "h" if self.state == "AIM" and self.aim_direction > 0 else "",
+            "h" if self.state in ("AIM", "DASH") and self.aim_direction > 0 else "",
             self.x,
             self.y + self.height / 2,
             self.width,
             self.height,
         )
         if self.state == "AIM":
-            draw_line(
-                self.x,
-                self.y + self.height * 0.65,
-                self.aim_mouse_x,
-                self.aim_mouse_y,
+            self._draw_skill_aim_indicator()
+
+    def _draw_skill_aim_indicator(self):
+        skill = self.active_skills.get(self.selected_skill)
+        if skill is None:
+            return
+
+        origin_x = self.x + self.aim_direction * self.width / 2
+        origin_y = self.y + self.height * 0.68
+        mouse_x = self.aim_mouse_x
+        mouse_y = self.aim_mouse_y
+
+        if skill.kind == "slash":
+            end_x = SCREEN_WIDTH if self.aim_direction > 0 else 0
+            half_height = MELEE_SLASH_BAND_HEIGHT / 2
+            bounds = (
+                min(origin_x, end_x),
+                origin_y - half_height,
+                max(origin_x, end_x),
+                origin_y + half_height,
+            )
+            draw_rectangle(*bounds, 67, 205, 255, 45, True)
+            draw_rectangle(*bounds, 134, 231, 255, 220, False)
+            return
+
+        if skill.kind == "dash":
+            dash_origin_x = self.x
+            dash_origin_y = self.y + self.height / 2
+            dx, dy = mouse_x - dash_origin_x, mouse_y - dash_origin_y
+            length = max(1.0, math.hypot(dx, dy))
+            half_width = MELEE_DASH_AIM_THICKNESS / 2
+            perpendicular_x = -dy / length * half_width
+            perpendicular_y = dx / length * half_width
+            points = (
+                (dash_origin_x + perpendicular_x, dash_origin_y + perpendicular_y),
+                (mouse_x + perpendicular_x, mouse_y + perpendicular_y),
+                (mouse_x - perpendicular_x, mouse_y - perpendicular_y),
+                (dash_origin_x - perpendicular_x, dash_origin_y - perpendicular_y),
+            )
+            for index in range(4):
+                start = points[index]
+                end = points[(index + 1) % 4]
+                draw_line(*start, *end, 255, 209, 102, 210)
+            draw_line(dash_origin_x, dash_origin_y, mouse_x, mouse_y, 255, 239, 185, 150)
+            return
+
+        if skill.kind == "area":
+            center_y = self.y + self.height / 2
+            draw_circle(self.x, center_y, int(MELEE_AREA_RADIUS), 255, 109, 91, 110)
+            draw_circle(self.x, center_y, int(MELEE_AREA_RADIUS), 255, 143, 121, 230)
+            return
+
+        if skill.kind == "spread":
+            base_angle = math.atan2(mouse_y - origin_y, mouse_x - origin_x)
+            half_angle = skill.spread_angle / 2
+            radius = RANGED_SHOTGUN_PREVIEW_RANGE
+            segment_count = 12
+            previous = None
+            for index in range(segment_count + 1):
+                angle = base_angle - half_angle + skill.spread_angle * index / segment_count
+                point = (origin_x + math.cos(angle) * radius, origin_y + math.sin(angle) * radius)
+                draw_line(origin_x, origin_y, *point, 93, 228, 192, 45)
+                if previous is not None:
+                    draw_line(*previous, *point, 93, 228, 192, 220)
+                previous = point
+            return
+
+        if skill.kind == "rain":
+            half_width = RANGED_ARROW_RAIN_WIDTH / 2
+            bounds = (mouse_x - half_width, 0, mouse_x + half_width, SCREEN_HEIGHT)
+            draw_rectangle(*bounds, 255, 211, 91, 42, True)
+            draw_rectangle(*bounds, 255, 224, 139, 220, False)
+            draw_line(mouse_x, SCREEN_HEIGHT - 18, mouse_x, 18, 255, 225, 153, 180)
+            return
+
+        if skill.kind == "explosive":
+            draw_line(origin_x, origin_y, mouse_x, mouse_y, 255, 165, 91, 150)
+            draw_circle(
+                mouse_x,
+                mouse_y,
+                RANGED_EXPLOSIVE_AIM_RADIUS,
                 255,
-                222,
-                145,
-                180,
+                143,
+                82,
+                95,
             )
             draw_circle(
-                self.aim_mouse_x,
-                self.aim_mouse_y,
-                12,
+                mouse_x,
+                mouse_y,
+                RANGED_EXPLOSIVE_AIM_RADIUS,
                 255,
-                220,
-                136,
+                176,
+                105,
                 230,
             )
 

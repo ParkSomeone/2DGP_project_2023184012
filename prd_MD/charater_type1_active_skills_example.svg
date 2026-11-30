@@ -46,7 +46,7 @@
   <g transform="translate(550 130)">
     <rect class="panel" width="500" height="820" rx="22"/>
     <text x="28" y="54" font-size="30" font-weight="700">2. 발도</text>
-    <text x="28" y="88" class="small">경로상의 적을 베며 조준 위치까지 이동</text>
+    <text x="28" y="88" class="small">경로상의 적을 베고 조준 좌표로 순간이동</text>
     <line class="floor" x1="35" y1="690" x2="465" y2="690"/><line class="floorTop" x1="35" y1="680" x2="465" y2="680"/>
     <line class="floor" x1="90" y1="530" x2="460" y2="530"/><line class="floorTop" x1="90" y1="520" x2="460" y2="520"/>
     <line class="floor" x1="35" y1="370" x2="430" y2="370"/><line class="floorTop" x1="35" y1="360" x2="430" y2="360"/>
@@ -58,8 +58,8 @@
     <circle class="enemy" cx="205" cy="570" r="17"/><circle class="enemy" cx="286" cy="498" r="17"/>
     <line x1="120" y1="648" x2="374" y2="420" stroke="#f5f7ff" stroke-width="3" marker-end="url(#arrow-white)"/>
     <text x="62" y="285" class="small">얇은 직사각형 히트박스</text>
-    <text x="73" y="748" font-size="20">조준 방향으로 돌진</text>
-    <text x="73" y="780" class="small">도착 지점 = 조준한 위치</text>
+    <text x="73" y="748" font-size="20">조준 경로를 순간이동</text>
+    <text x="73" y="780" class="small">경로의 적 판정 후 조준 위치에 도착</text>
     <rect x="32" y="790" width="18" height="18" fill="#ffd166" fill-opacity=".35" stroke="#ffd166" stroke-width="2"/><text x="60" y="806" class="small">이동 경로 / 공격 범위</text>
   </g>
 

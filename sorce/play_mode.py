@@ -1,3 +1,5 @@
+import math
+
 import game_framework
 import game_world
 import game_progress
@@ -22,21 +24,33 @@ from player import Player
 from boss import Boss
 from monster import Monster
 from stage_config import (
+    ACTIVE_SKILL_EFFECT_DURATION,
     AIM_MAX_DURATION,
     AUTO_ATTACK_DAMAGE,
     AUTO_ATTACK_RANGE,
     AUTO_ATTACK_SPEED,
     GROUND_TOP,
+    MELEE_AREA_RADIUS,
+    MELEE_DASH_HITBOX_WIDTH,
+    MELEE_SLASH_BAND_HEIGHT,
     MAX_FRAME_DELTA,
     PLAYER_XP_PER_MONSTER,
+    RANGED_ARROW_RAIN_COUNT,
+    RANGED_ARROW_RAIN_WIDTH,
+    RANGED_EXPLOSION_RADIUS,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
     STAGE_DURATION,
     CHEST_UPGRADE_TOKENS,
 )
 from stage_objects import (
+    ArrowProjectile,
+    CircleSkillEffect,
     DeathEffect,
+    ExplosiveArrow,
+    FallingArrow,
     Ground,
+    HorizontalSlashWave,
     Projectile,
     ScrollingBackground,
     StageSpawner,
@@ -110,32 +124,102 @@ def _fire_active_skill():
     skill = _player.active_skills[skill_key]
     origin_x = _player.x + _player.aim_direction * 26
     origin_y = _player.y + _player.height * 0.68
-    horizontal_distance = max(abs(_mouse_x - _player.x), 1.0)
-    slope = (_mouse_y - origin_y) / horizontal_distance
-    if skill.projectile_count == 1:
-        spread = (0.0,)
-    else:
-        spread = tuple(
-            -skill.spread_angle / 2
-            + skill.spread_angle * index / (skill.projectile_count - 1)
-            for index in range(skill.projectile_count)
-        )
-    for angle_offset in spread:
+
+    if skill.kind == "slash":
         game_world.add_object(
-            Projectile(
+            HorizontalSlashWave(
                 origin_x,
                 origin_y,
                 _player.aim_direction,
                 skill.damage,
                 skill.projectile_speed,
-                active_skill=True,
-                angle=slope + angle_offset,
             ),
             1,
         )
+    elif skill.kind == "dash":
+        _player.start_dash(
+            _mouse_x,
+            _mouse_y,
+            skill.damage,
+        )
+        _resolve_dash_hits()
+        _player.finish_dash()
+    elif skill.kind == "area":
+        _apply_circle_attack(
+            _player.x,
+            _player.y + _player.height / 2,
+            MELEE_AREA_RADIUS,
+            skill.damage,
+            (255, 113, 92),
+        )
+    elif skill.kind == "spread":
+        base_angle = math.atan2(_mouse_y - origin_y, _mouse_x - origin_x)
+        count = max(1, int(skill.projectile_count))
+        if count == 1:
+            offsets = (0.0,)
+        else:
+            offsets = tuple(
+                -skill.spread_angle / 2
+                + skill.spread_angle * index / (count - 1)
+                for index in range(count)
+            )
+        for angle_offset in offsets:
+            angle = base_angle + angle_offset
+            velocity = (
+                math.cos(angle) * skill.projectile_speed,
+                math.sin(angle) * skill.projectile_speed,
+            )
+            game_world.add_object(
+                ArrowProjectile(
+                    origin_x,
+                    origin_y,
+                    1 if velocity[0] >= 0 else -1,
+                    skill.damage,
+                    skill.projectile_speed,
+                    active_skill=True,
+                    velocity=velocity,
+                ),
+                1,
+            )
+    elif skill.kind == "rain":
+        count = max(1, int(RANGED_ARROW_RAIN_COUNT))
+        half_width = RANGED_ARROW_RAIN_WIDTH / 2
+        for index in range(count):
+            fraction = 0.5 if count == 1 else index / (count - 1)
+            arrow_x = _mouse_x - half_width + RANGED_ARROW_RAIN_WIDTH * fraction
+            if 0 <= arrow_x <= SCREEN_WIDTH:
+                game_world.add_object(
+                    FallingArrow(
+                        arrow_x,
+                        SCREEN_HEIGHT + 16,
+                        -1,
+                        skill.damage,
+                        skill.projectile_speed,
+                        active_skill=True,
+                    ),
+                    1,
+                )
+    elif skill.kind == "explosive":
+        game_world.add_object(
+            ExplosiveArrow(
+                origin_x,
+                origin_y,
+                _mouse_x,
+                _mouse_y,
+                skill.projectile_speed,
+                AUTO_ATTACK_DAMAGE,
+                skill.damage,
+                RANGED_EXPLOSION_RADIUS,
+            ),
+            1,
+        )
+
     _player.cooldowns[skill_key] = skill.cooldown
-    _player.selected_skill = None
-    _player.cancel_aim()
+    if _player.state == "AIM":
+        _player.selected_skill = None
+        _player.cancel_aim()
+    else:
+        _player.selected_skill = None
 
 
 def init():
@@ -224,7 +308,140 @@ def _object_box(obj):
     )
 
 
+def _circle_intersects_box(center_x, center_y, radius, box):
+    left, bottom, right, top = box
+    nearest_x = min(right, max(left, center_x))
+    nearest_y = min(top, max(bottom, center_y))
+    dx = center_x - nearest_x
+    dy = center_y - nearest_y
+    return dx * dx + dy * dy <= radius * radius
+
+
+def _segment_intersects_box(x1, y1, x2, y2, box):
+    left, bottom, right, top = box
+    t_min, t_max = 0.0, 1.0
+    for start, delta, lower, upper in (
+        (x1, x2 - x1, left, right),
+        (y1, y2 - y1, bottom, top),
+    ):
+        if abs(delta) < 1e-9:
+            if start < lower or start > upper:
+                return False
+            continue
+        enter = (lower - start) / delta
+        leave = (upper - start) / delta
+        if enter > leave:
+            enter, leave = leave, enter
+        t_min = max(t_min, enter)
+        t_max = min(t_max, leave)
+        if t_min > t_max:
+            return False
+    return True
+
+
+def _segment_hits_object(segment, obj, half_width, half_height):
+    x1, y1, x2, y2 = segment
+    left, bottom, right, top = _object_box(obj)
+    return _segment_intersects_box(
+        x1,
+        y1,
+        x2,
+        y2,
+        (
+            left - half_width,
+            bottom - half_height,
+            right + half_width,
+            top + half_height,
+        ),
+    )
+
+
+def _damage_monster(monster, damage):
+    killed = monster.take_damage(damage)
+    if killed:
+        game_world.add_object(
+            DeathEffect(monster.x, monster.ground_y + monster.height / 2),
+            1,
+        )
+    return killed
+
+
+def _apply_circle_attack(center_x, center_y, radius, damage, color):
+    for monster in tuple(_objects_of_type(Monster)):
+        if monster.alive and _circle_intersects_box(
+            center_x,
+            center_y,
+            radius,
+            _object_box(monster),
+        ):
+            _damage_monster(monster, damage)
+
+    if _boss is not None and _boss.alive and _circle_intersects_box(
+        center_x,
+        center_y,
+        radius,
+        (
+            _boss.x - _boss.width / 2,
+            _boss.ground_y,
+            _boss.x + _boss.width / 2,
+            _boss.ground_y + _boss.height,
+        ),
+    ):
+        if _boss.take_damage(damage, active_skill=True):
+            _finish_stage("boss_defeated")
+
+    game_world.add_object(
+        CircleSkillEffect(
+            center_x,
+            center_y,
+            radius,
+            color,
+            ACTIVE_SKILL_EFFECT_DURATION,
+        ),
+        1,
+    )
+
+
+def _resolve_dash_hits():
+    segment = _player.dash_segment
+    if segment is None:
+        return
+
+    for monster in tuple(_objects_of_type(Monster)):
+        if (
+            monster.alive
+            and monster not in _player.dash_hit_targets
+            and _segment_hits_object(
+                segment,
+                monster,
+                MELEE_DASH_HITBOX_WIDTH / 2,
+                MELEE_DASH_HITBOX_WIDTH / 2,
+            )
+        ):
+            _player.dash_hit_targets.add(monster)
+            _damage_monster(monster, _player.dash_damage)
+
+    if (
+        _boss is not None
+        and _boss.alive
+        and "boss" not in _player.dash_hit_targets
+        and _segment_hits_object(
+            segment,
+            _boss,
+            MELEE_DASH_HITBOX_WIDTH / 2,
+            MELEE_DASH_HITBOX_WIDTH / 2,
+        )
+    ):
+        _player.dash_hit_targets.add("boss")
+        if _boss.take_damage(_player.dash_damage, active_skill=True):
+            _finish_stage("boss_defeated")
+    _player.dash_segment = None
+
+
 def _resolve_platform_landing():
+    if _player.state == "DASH":
+        return
+
     active_platforms = [
         platform for platform in _platforms
         if platform in game_world.world[1]
@@ -299,50 +516,75 @@ def _resolve_projectile_hits():
     for projectile in tuple(_objects_of_type(Projectile)):
         if not projectile.alive:
             continue
-        projectile_box = (
-            projectile.x - projectile.width / 2,
-            projectile.y - projectile.height / 2,
-            projectile.x + projectile.width / 2,
-            projectile.y + projectile.height / 2,
+        segment = (
+            projectile.previous_x,
+            projectile.previous_y,
+            projectile.x,
+            projectile.y,
         )
-        hit_target = False
-        for monster in monsters:
-            if not monster.alive:
-                continue
-            if intersects(*projectile_box, *_object_box(monster)):
-                killed = monster.take_damage(projectile.damage)
-                projectile.hit()
-                hit_target = True
-                if killed:
-                    game_world.add_object(
-                        DeathEffect(
-                            monster.x,
-                            monster.ground_y + monster.height / 2,
-                        ),
-                        1,
-                    )
-                break
 
-        if (
-            not hit_target
-            and projectile.alive
-            and projectile.active_skill
-            and _boss.alive
-            and intersects(
-                *projectile_box,
-                _boss.x - _boss.width / 2,
-                _boss.ground_y,
-                _boss.x + _boss.width / 2,
-                _boss.ground_y + _boss.height,
-            )
-        ):
-            defeated = _boss.take_damage(
-                projectile.damage,
-                active_skill=True,
+        for monster in monsters:
+            if not monster.alive or monster in projectile.hit_targets:
+                continue
+            if _segment_hits_object(
+                segment,
+                monster,
+                projectile.width / 2,
+                projectile.height / 2,
+            ):
+                _damage_monster(monster, projectile.damage)
+                if projectile.piercing:
+                    projectile.hit_targets.add(monster)
+                else:
+                    projectile.hit()
+                    break
+
+        if not projectile.alive:
+            continue
+
+        if isinstance(projectile, ExplosiveArrow) and projectile.arrived:
+            _apply_circle_attack(
+                projectile.x,
+                projectile.y,
+                projectile.explosion_radius,
+                projectile.explosion_damage,
+                (255, 145, 69),
             )
             projectile.hit()
-            if defeated:
-                _finish_stage("boss_defeated")
+            continue
+
+        # The explosive arrow's flight path deals ordinary monster damage;
+        # its active-skill damage is reserved for the detonation.
+        if isinstance(projectile, ExplosiveArrow):
+            continue
+
+        if (
+            projectile.active_skill
+            and _boss is not None
+            and _boss.alive
+            and "boss" not in projectile.hit_targets
+            and _segment_hits_object(
+                segment,
+                _boss,
+                projectile.width / 2,
+                projectile.height / 2,
+            )
+        ):
+            if projectile.piercing:
+                projectile.hit_targets.add("boss")
+                if _boss.take_damage(projectile.damage, active_skill=True):
+                    _finish_stage("boss_defeated")
+            else:
+                defeated = _boss.take_damage(
+                    projectile.damage,
+                    active_skill=True,
+                )
+                projectile.hit()
+                if defeated:
+                    _finish_stage("boss_defeated")
+
+        if isinstance(projectile, FallingArrow) and projectile.reached_ground:
+            projectile.hit()
 
 
 def _award_monster_experience():
@@ -481,6 +723,7 @@ def update():
     scaled_dt = dt * game_framework.simulation_scale
     _remaining_time = max(0.0, _remaining_time - scaled_dt)
 
+    _resolve_dash_hits()
     _resolve_platform_landing()
     _resolve_actor_collisions()
     if _outcome is not None:

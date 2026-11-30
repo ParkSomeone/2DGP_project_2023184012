@@ -3,7 +3,7 @@ import random
 
 import game_framework
 import game_world
-from pico2d import draw_circle, draw_line, load_image
+from pico2d import draw_circle, draw_line, draw_rectangle, load_image
 
 from monster import Monster
 from stage_config import (
@@ -11,6 +11,8 @@ from stage_config import (
     FLOOR_MONSTER_SPAWN_CHANCE,
     FLOOR_MONSTER_SPAWN_INTERVAL,
     GROUND_TOP,
+    MELEE_SLASH_BAND_HEIGHT,
+    MELEE_SLASH_WAVE_WIDTH,
     MONSTER_WIDTH,
     PLATFORM_HEIGHTS,
     PLATFORM_LENGTH_SCALE,
@@ -143,23 +145,45 @@ class TreasureChest:
 
 
 class Projectile:
-    def __init__(self, x, y, direction, damage, speed, active_skill=False, angle=0):
+    def __init__(
+        self,
+        x,
+        y,
+        direction,
+        damage,
+        speed,
+        active_skill=False,
+        angle=0,
+        velocity=None,
+    ):
         self.image = _image("projectile.png")
         self.x = float(x)
         self.y = float(y)
+        self.previous_x = self.x
+        self.previous_y = self.y
         self.direction = 1 if direction > 0 else -1
         self.damage = int(damage)
         self.speed = float(speed)
         self.active_skill = active_skill
         self.angle = float(angle)
+        if velocity is None:
+            self.velocity_x = self.direction * self.speed
+            self.velocity_y = self.angle * self.speed
+        else:
+            self.velocity_x = float(velocity[0])
+            self.velocity_y = float(velocity[1])
         self.width = 24
         self.height = 24
         self.alive = True
+        self.piercing = False
+        self.hit_targets = set()
 
     def update(self):
         dt = _delta_time()
-        self.x += self.direction * self.speed * dt
-        self.y += self.angle * self.speed * dt
+        self.previous_x = self.x
+        self.previous_y = self.y
+        self.x += self.velocity_x * dt
+        self.y += self.velocity_y * dt
         if (
             self.x < -self.width
             or self.x > SCREEN_WIDTH + self.width
@@ -176,6 +200,197 @@ class Projectile:
         if self.alive:
             self.alive = False
             _remove(self)
+
+
+class HorizontalSlashWave(Projectile):
+    """Horizontal piercing wave used by the melee character's first skill."""
+
+    def __init__(self, x, y, direction, damage, speed):
+        super().__init__(x, y, direction, damage, speed, active_skill=True)
+        self.width = MELEE_SLASH_WAVE_WIDTH
+        self.height = MELEE_SLASH_BAND_HEIGHT
+        self.piercing = True
+
+    def draw(self):
+        bounds = (
+            self.x - self.width / 2,
+            self.y - self.height / 2,
+            self.x + self.width / 2,
+            self.y + self.height / 2,
+        )
+        draw_rectangle(*bounds, 92, 214, 255, 150, True)
+        draw_rectangle(*bounds, 134, 231, 255, 230, False)
+
+
+class ArrowProjectile(Projectile):
+    """A slender arrow drawn along its actual flight vector."""
+
+    def draw(self):
+        speed = max(1.0, (self.velocity_x ** 2 + self.velocity_y ** 2) ** 0.5)
+        direction_x = self.velocity_x / speed
+        direction_y = self.velocity_y / speed
+        perpendicular_x = -direction_y
+        perpendicular_y = direction_x
+        tail_x = self.x - direction_x * 15
+        tail_y = self.y - direction_y * 15
+        head_x = self.x + direction_x * 15
+        head_y = self.y + direction_y * 15
+        draw_line(tail_x, tail_y, head_x, head_y, 238, 226, 178, 255)
+        draw_line(
+            head_x,
+            head_y,
+            head_x - direction_x * 8 + perpendicular_x * 5,
+            head_y - direction_y * 8 + perpendicular_y * 5,
+            238,
+            226,
+            178,
+            255,
+        )
+        draw_line(
+            head_x,
+            head_y,
+            head_x - direction_x * 8 - perpendicular_x * 5,
+            head_y - direction_y * 8 - perpendicular_y * 5,
+            238,
+            226,
+            178,
+            255,
+        )
+
+
+class FallingArrow(Projectile):
+    """A vertical arrow in the ranged character's arrow-rain attack."""
+
+    def __init__(self, x, y, direction, damage, speed, active_skill=False):
+        super().__init__(x, y, direction, damage, speed, active_skill)
+        self.reached_ground = False
+
+    def update(self):
+        dt = _delta_time()
+        self.previous_x = self.x
+        self.previous_y = self.y
+        self.y -= self.speed * dt
+        if self.y + self.height / 2 < GROUND_TOP:
+            self.reached_ground = True
+
+    def draw(self):
+        draw_line(
+            self.x,
+            self.y + self.height / 2,
+            self.x,
+            self.y - self.height / 2,
+            224,
+            239,
+            180,
+            255,
+        )
+        draw_line(
+            self.x - 7,
+            self.y - 3,
+            self.x,
+            self.y - self.height / 2,
+            224,
+            239,
+            180,
+            255,
+        )
+        draw_line(
+            self.x + 7,
+            self.y - 3,
+            self.x,
+            self.y - self.height / 2,
+            224,
+            239,
+            180,
+            255,
+        )
+
+
+class ExplosiveArrow(ArrowProjectile):
+    """A piercing arrow that detonates at its selected screen position."""
+
+    def __init__(
+        self,
+        x,
+        y,
+        target_x,
+        target_y,
+        speed,
+        path_damage,
+        explosion_damage,
+        explosion_radius,
+    ):
+        dx = float(target_x) - float(x)
+        dy = float(target_y) - float(y)
+        distance = max(1.0, (dx * dx + dy * dy) ** 0.5)
+        velocity = (dx / distance * speed, dy / distance * speed)
+        super().__init__(
+            x,
+            y,
+            1 if dx >= 0 else -1,
+            path_damage,
+            speed,
+            active_skill=True,
+            velocity=velocity,
+        )
+        self.target_x = float(target_x)
+        self.target_y = float(target_y)
+        self.explosion_damage = int(explosion_damage)
+        self.explosion_radius = float(explosion_radius)
+        self.piercing = True
+        self.arrived = False
+
+    def update(self):
+        if self.arrived:
+            return
+        dt = _delta_time()
+        self.previous_x = self.x
+        self.previous_y = self.y
+        dx = self.target_x - self.x
+        dy = self.target_y - self.y
+        distance = (dx * dx + dy * dy) ** 0.5
+        step = self.speed * dt
+        if distance <= max(step, 1.0):
+            self.x = self.target_x
+            self.y = self.target_y
+            self.arrived = True
+            return
+        self.x += dx / distance * step
+        self.y += dy / distance * step
+
+
+class CircleSkillEffect:
+    """Short-lived ring used to show a circular skill's impact."""
+
+    def __init__(self, x, y, radius, color, duration):
+        self.x = float(x)
+        self.y = float(y)
+        self.radius = float(radius)
+        self.color = color
+        self.duration = max(0.01, float(duration))
+        self.age = 0.0
+        self.complete = False
+
+    def update(self):
+        self.age += _real_delta_time()
+        if self.age >= self.duration:
+            self.complete = True
+            _remove(self)
+
+    def draw(self):
+        if self.complete:
+            return
+        progress = self.age / self.duration
+        radius = self.radius * (0.8 + 0.2 * progress)
+        alpha = int(230 * (1.0 - progress))
+        draw_circle(self.x, self.y, int(round(radius)), *self.color, alpha)
+        draw_circle(
+            self.x,
+            self.y,
+            int(round(radius * 0.72)),
+            *self.color,
+            alpha // 2,
+        )
 
 
 class StageSpawner:
